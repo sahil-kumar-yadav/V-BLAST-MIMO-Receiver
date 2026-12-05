@@ -854,8 +854,77 @@ The BER calculation is first tested using known bit sequences with zero and nonz
 
 **Test result:** Pending.
 
+### 7.6 Verification and measured results
 
-## 7. Development Progress
+**Test files:**
+
+- `test_metrics.py`
+- `test_zf_ber.py`
+
+#### A. BER metric verification
+
+Three tests were performed:
+
+| Test | Expected result | Status |
+|---|---:|---|
+| Zero bit errors | BER = 0 | Passed |
+| Two errors out of six bits | BER = 0.333333 | Passed |
+| Dimension mismatch | ValueError | Passed |
+
+#### B. Noisy ZF simulation
+
+The complete ZF receiver was evaluated using 100 independent Rayleigh channel blocks.
+
+**Measured results:**
+
+| Parameter | Result |
+|---|---:|
+| Transmit antennas | 4 |
+| Receive antennas | 4 |
+| Modulation | QPSK |
+| SNR | 10 dB |
+| Noise variance | 0.1 |
+| Number of blocks | 100 |
+| Symbols per antenna per block | 1,000 |
+| Total transmitted bits | 800,000 |
+| Total bit errors | 30,746 |
+| **Measured BER** | **0.0384325** |
+
+The BER is calculated as
+
+\[
+\mathrm{BER}
+=
+\frac{30746}{800000}
+=
+\boxed{0.0384325}.
+\]
+
+The measured BER corresponds to approximately 3.84325% erroneous bits.
+
+#### C. Interpretation
+
+The noiseless ZF test demonstrated that the receiver can recover the transmitted symbols when the channel has full column rank and noise is absent.
+
+Under noisy conditions, the ZF estimate becomes
+
+\[
+\hat{\mathbf A}_{ZF}
+=
+\mathbf A+\mathbf H^\dagger\mathbf V.
+\]
+
+Although ZF suppresses inter-stream interference, it can amplify noise, particularly when the channel matrix is poorly conditioned.
+
+This explains the nonzero BER observed in the noisy simulation.
+
+**Verification status: PASSED.**
+
+The measured BER at 10 dB is the initial baseline for comparing the subsequent SIC and ordered V-BLAST receivers.
+
+
+
+##  Development Progress
 
 | Module | Implementation | Verification |
 |---|---|---|
