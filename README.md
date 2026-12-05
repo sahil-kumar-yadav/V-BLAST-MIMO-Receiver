@@ -662,6 +662,96 @@ All three tests have passed.
 
 ---
 
+## 6. QPSK Hard-Decision Demodulation
+
+**File:** `receivers/demodulator.py`
+
+### 6.1 Objective
+
+The ZF receiver estimates the transmitted complex symbols. However, the original information is binary.
+
+Therefore, the estimated complex symbols must be converted back into binary information bits. This operation is called QPSK hard-decision demodulation.
+
+### 6.2 Mathematical formulation
+
+The estimated QPSK symbol is
+
+\[
+\hat a=\hat a_I+j\hat a_Q
+\]
+
+where \(\hat a_I\) and \(\hat a_Q\) are its real and imaginary components.
+
+The first bit is estimated using the real component:
+
+\[
+\hat b_1=
+\begin{cases}
+0,&\operatorname{Re}(\hat a)\geq0\\
+1,&\operatorname{Re}(\hat a)<0
+\end{cases}
+\]
+
+The second bit is estimated using the imaginary component:
+
+\[
+\hat b_2=
+\begin{cases}
+0,&\operatorname{Im}(\hat a)\geq0\\
+1,&\operatorname{Im}(\hat a)<0
+\end{cases}
+\]
+
+The detector uses the real and imaginary axes as decision boundaries.
+
+### 6.3 Detection process
+
+| Real component | Imaginary component | Estimated bits |
+|---|---|---|
+| Positive | Positive | 00 |
+| Positive | Negative | 01 |
+| Negative | Positive | 10 |
+| Negative | Negative | 11 |
+
+For the adopted QPSK mapping, the signs of the real and imaginary components are sufficient to determine both bits.
+
+### 6.4 Python implementation
+
+The function `qpsk_demodulator()` accepts an estimated complex symbol matrix:
+
+\[
+\hat{\mathbf A}\in\mathbb C^{N_t\times N}.
+\]
+
+It produces an estimated binary matrix:
+
+\[
+\hat{\mathbf B}\in\{0,1\}^{N_t\times 2N}.
+\]
+
+The implementation performs two sign checks:
+
+```python
+b1 = (np.real(symbols) < 0).astype(int)
+b2 = (np.imag(symbols) < 0).astype(int)
+```
+
+The two bit sequences are then interleaved to preserve the original bit ordering.
+
+### 6.5 Verification
+
+**Test file:** `test_demodulator.py`
+
+The demodulator is verified using three tests:
+
+1. Recovery of all four QPSK constellation combinations.
+2. Correct hard decisions for symbols in all four quadrants.
+3. Verification of matrix dimensions and recovery of randomly generated information bits.
+
+**Test result:** Pending.
+
+
+
 ## 7. Development Progress
 
 | Module | Implementation | Verification |
