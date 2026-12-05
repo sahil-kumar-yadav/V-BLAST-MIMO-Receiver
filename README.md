@@ -752,6 +752,109 @@ The demodulator is verified using three tests:
 
 
 
+## 7. BER Calculation and Noisy ZF Evaluation
+
+### 7.1 Objective
+
+The objective is to evaluate the complete ZF receiver under noisy channel conditions by calculating the Bit Error Rate (BER).
+
+The receiver processing chain is:
+
+\[
+\text{Bits}
+\rightarrow
+\text{QPSK Modulation}
+\rightarrow
+\text{MIMO Channel}
+\rightarrow
+\text{ZF Detection}
+\rightarrow
+\text{QPSK Demodulation}
+\rightarrow
+\text{BER}
+\]
+
+### 7.2 BER definition
+
+The Bit Error Rate is defined as
+
+\[
+\boxed{
+\mathrm{BER}
+=
+\frac{N_{\mathrm{error}}}{N_{\mathrm{total}}}
+}
+\]
+
+where \(N_{\mathrm{error}}\) is the number of incorrectly detected bits and \(N_{\mathrm{total}}\) is the total number of transmitted bits.
+
+For \(N_t\) transmit antennas and \(N\) QPSK symbols per antenna:
+
+\[
+N_{\mathrm{total}}=2N_tN.
+\]
+
+The number of bit errors is calculated by comparing the transmitted and detected binary matrices.
+
+### 7.3 BER implementation
+
+**File:** `evaluation/metrics.py`
+
+The function `calculate_ber()`:
+
+1. Checks that the transmitted and detected bit matrices have identical dimensions.
+2. Verifies that the inputs contain only binary values.
+3. Counts the positions at which the two matrices differ.
+4. Divides the error count by the total number of bits.
+
+The function is independent of the detection algorithm and can therefore be reused for all receivers.
+
+### 7.4 Noisy ZF simulation
+
+**File:** `test_zf_ber.py`
+
+The complete ZF receiver is evaluated using multiple independent channel realizations.
+
+For each block:
+
+1. Generate random information bits.
+2. Apply QPSK modulation.
+3. Generate an independent Rayleigh channel.
+4. Generate complex AWGN using the specified noise variance.
+5. Calculate the received signal.
+6. Perform ZF detection.
+7. Apply QPSK hard-decision demodulation.
+8. Count the bit errors.
+
+The error counts are accumulated across all blocks.
+
+The final BER is calculated using the total number of errors divided by the total number of transmitted bits.
+
+### 7.5 Simulation configuration
+
+| Parameter | Value |
+|---|---:|
+| Transmit antennas | 4 |
+| Receive antennas | 4 |
+| Modulation | QPSK |
+| SNR | 10 dB |
+| Noise variance | 0.1 |
+| Blocks | 100 |
+| Symbols per antenna per block | 1,000 |
+| Total transmitted bits | 800,000 |
+
+### 7.6 Verification
+
+**Test files:**
+
+- `test_metrics.py`
+- `test_zf_ber.py`
+
+The BER calculation is first tested using known bit sequences with zero and nonzero errors. The complete noisy ZF processing chain is then evaluated.
+
+**Test result:** Pending.
+
+
 ## 7. Development Progress
 
 | Module | Implementation | Verification |
