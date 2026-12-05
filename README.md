@@ -5,3 +5,694 @@ python -m venv .venv
 source .venv/bin/activate
 
 python -m pip install --upgrade pip
+
+# Performance Analysis of V-BLAST MIMO Detection Using Zero-Forcing and Ordered Successive Interference Cancellation
+
+## 1. Project Overview
+
+This project implements and evaluates different detection algorithms for a Multiple-Input Multiple-Output (MIMO) wireless communication system.
+
+The primary objective is to study the performance of Zero-Forcing (ZF), Successive Interference Cancellation (SIC), and Ordered ZF-SIC (V-BLAST) receivers under independent Rayleigh flat-fading channels.
+
+The project will compare the detection algorithms in terms of:
+
+- Bit Error Rate (BER) versus Signal-to-Noise Ratio (SNR).
+- Detection accuracy.
+- Noise amplification.
+- Error propagation.
+- Computational complexity.
+- Execution time.
+
+The implementation is developed from scratch using Python and NumPy, without relying on ready-made MIMO detection or communication-system toolboxes.
+
+### 1.1 Receivers to be implemented
+
+| Receiver | Description |
+|---|---|
+| ZF | Detects all transmitted streams simultaneously using the channel pseudo-inverse. |
+| Fixed-order ZF-SIC | Detects and cancels streams sequentially using a predetermined detection order. |
+| Ordered ZF-SIC (V-BLAST) | Selects the detection order dynamically using a greedy minimum post-detection noise-variance criterion. |
+
+### 1.2 Development approach
+
+The project is developed incrementally:
+
+1. Transmitter and QPSK modulation.
+2. MIMO channel and AWGN generation.
+3. Zero-Forcing receiver.
+4. QPSK hard-decision detection.
+5. Fixed-order SIC receiver.
+6. Ordered ZF-SIC (V-BLAST) receiver.
+7. Simulation framework.
+8. BER calculation and performance plots.
+9. Complexity and execution-time analysis.
+
+Each module will be tested independently before integration into the complete simulation.
+
+---
+
+## 2. MIMO System Model
+
+### 2.1 System configuration
+
+The initial simulation uses the following configuration:
+
+| Parameter | Value |
+|---|---|
+| Number of transmit antennas (\(N_t\)) | 4 |
+| Number of receive antennas (\(N_r\)) | 4 |
+| Modulation | QPSK |
+| Channel model | Independent Rayleigh flat fading |
+| Noise model | Complex AWGN |
+| Channel knowledge | Perfect CSI |
+| Channel variation | Quasi-static fading |
+| Transmit power | Equal power per antenna |
+| Detection algorithms | ZF, fixed SIC, ordered SIC |
+
+The number of transmitted symbols per antenna and the SNR range will be configurable in the simulation.
+
+### 2.2 Mathematical system model
+
+For one symbol interval, the received signal is
+
+\[
+\mathbf r=\mathbf H\mathbf a+\mathbf v
+\]
+
+where:
+
+- \(\mathbf r\in\mathbb C^{N_r\times1}\): received signal vector.
+- \(\mathbf H\in\mathbb C^{N_r\times N_t}\): MIMO channel matrix.
+- \(\mathbf a\in\mathbb C^{N_t\times1}\): transmitted symbol vector.
+- \(\mathbf v\in\mathbb C^{N_r\times1}\): additive noise vector.
+
+For \(N\) symbol intervals, the block model is
+
+\[
+\boxed{\mathbf R=\mathbf H\mathbf A+\mathbf V}
+\]
+
+with dimensions:
+
+\[
+\begin{aligned}
+\mathbf R&\in\mathbb C^{N_r\times N}\\
+\mathbf H&\in\mathbb C^{N_r\times N_t}\\
+\mathbf A&\in\mathbb C^{N_t\times N}\\
+\mathbf V&\in\mathbb C^{N_r\times N}.
+\end{aligned}
+\]
+
+For the initial configuration:
+
+\[
+\mathbf H\in\mathbb C^{4\times4},
+\qquad
+\mathbf A\in\mathbb C^{4\times N},
+\qquad
+\mathbf R\in\mathbb C^{4\times N}.
+\]
+
+Each column of \(\mathbf A\) represents the symbols transmitted simultaneously from the four transmit antennas during one symbol interval.
+
+### 2.3 System processing flow
+
+```mermaid
+flowchart TD
+    A[Generate random information bits] --> B[QPSK modulation]
+    B --> C[Transmitted symbol matrix A]
+    D[Generate Rayleigh channel H] --> E[MIMO channel]
+    C --> E
+    F[Generate complex AWGN V] --> E
+    E --> G[Received signal R = H A + V]
+    G --> H[ZF / SIC / Ordered V-BLAST]
+    H --> I[Estimated transmitted symbols]
+    I --> J[QPSK demodulation]
+    J --> K[Compare estimated bits with transmitted bits]
+    K --> L[Calculate BER]
+```
+
+---
+
+## 3. Transmitter Implementation
+
+**File:** `transmitter.py`
+
+The transmitter performs two operations:
+
+1. Random binary information generation.
+2. QPSK modulation.
+
+### 3.1 Random information generation
+
+The information bits are generated independently with equal probability:
+
+\[
+P(b=0)=P(b=1)=\frac12.
+\]
+
+For \(N_t\) transmit antennas and \(N\) QPSK symbols per antenna, the generated bit matrix is
+
+\[
+\mathbf B\in\{0,1\}^{N_t\times 2N}.
+\]
+
+Each QPSK symbol requires two information bits.
+
+The implementation uses NumPy's random number generator:
+
+```python
+bits = rng.integers(
+    0,
+    2,
+    size=(num_streams, 2 * num_symbols)
+)
+```
+
+A seeded random number generator allows reproducible experiments.
+
+### 3.2 QPSK modulation
+
+QPSK uses four constellation points. The adopted Gray-coded mapping is:
+
+| Input bits | QPSK symbol |
+|---|---|
+| 00 | \((1+j)/\sqrt{2}\) |
+| 01 | \((1-j)/\sqrt{2}\) |
+| 10 | \((-1+j)/\sqrt{2}\) |
+| 11 | \((-1-j)/\sqrt{2}\) |
+
+The modulated symbol is expressed as
+
+\[
+a=\frac{(1-2b_1)+j(1-2b_2)}{\sqrt2}.
+\]
+
+Here, \(b_1\) and \(b_2\) represent the two bits associated with one QPSK symbol.
+
+The normalization factor ensures unit average symbol energy:
+
+\[
+E_s=E[|a|^2]=1.
+\]
+
+The transmitted symbol matrix has dimensions
+
+\[
+\mathbf A\in\mathbb C^{N_t\times N}.
+\]
+
+### 3.3 Transmitter functions
+
+| Function | Purpose |
+|---|---|
+| `generate_bits()` | Generates random binary information for all transmit antennas. |
+| `qpsk_modulator()` | Converts pairs of binary bits into normalized complex QPSK symbols. |
+
+### 3.4 Transmitter verification
+
+**Test file:** `test_transmitter.py`
+
+The transmitter was verified using four tests:
+
+1. All four QPSK bit combinations produce the correct constellation points.
+2. Every QPSK symbol has unit energy.
+3. The generated bit and symbol matrices have the expected dimensions.
+4. The average energy of the generated symbol matrix is one.
+
+**Test result: PASSED**
+
+For four transmit antennas and 1,000 symbol intervals:
+
+\[
+\mathbf B:\ (4,2000)
+\]
+
+\[
+\mathbf A:\ (4,1000)
+\]
+
+Measured average symbol energy:
+
+\[
+\boxed{E_s=1.0}
+\]
+
+---
+
+## 4. MIMO Channel Implementation
+
+**File:** `channel.py`
+
+The channel module models independent Rayleigh flat fading and complex additive white Gaussian noise.
+
+### 4.1 Rayleigh flat-fading channel
+
+Each channel coefficient is modeled as a circularly symmetric complex Gaussian random variable:
+
+\[
+H_{ij}\sim\mathcal{CN}(0,1).
+\]
+
+It is generated as
+
+\[
+H_{ij}=\frac{X_{ij}+jY_{ij}}{\sqrt2}
+\]
+
+where
+
+\[
+X_{ij},Y_{ij}\sim\mathcal N(0,1)
+\]
+
+are independent real Gaussian random variables.
+
+Therefore,
+
+\[
+E[|H_{ij}|^2]=1.
+\]
+
+The channel matrix is
+
+\[
+\mathbf H\in\mathbb C^{N_r\times N_t}.
+\]
+
+The implementation is:
+
+```python
+real_part = rng.standard_normal((num_rx, num_tx))
+imag_part = rng.standard_normal((num_rx, num_tx))
+
+H = (real_part + 1j * imag_part) / np.sqrt(2)
+```
+
+The channel is generated independently for each simulation trial. Within one block of transmitted symbols, the same channel matrix is used for all symbol intervals, representing quasi-static fading.
+
+### 4.2 Complex AWGN generation
+
+The received signal contains complex additive white Gaussian noise:
+
+\[
+V_{ij}\sim\mathcal{CN}(0,N_0).
+\]
+
+The noise is generated as
+
+\[
+V_{ij}=
+\sqrt{\frac{N_0}{2}}
+(V_I+jV_Q)
+\]
+
+where
+
+\[
+V_I,V_Q\sim\mathcal N(0,1).
+\]
+
+Consequently,
+
+\[
+E[|V_{ij}|^2]=N_0.
+\]
+
+The division by two inside the square root ensures that the real and imaginary noise components each have variance \(N_0/2\).
+
+### 4.3 SNR and noise variance convention
+
+The simulation defines SNR per transmitted stream as
+
+\[
+\mathrm{SNR}=\frac{E_s}{N_0}.
+\]
+
+Since the QPSK constellation is normalized,
+
+\[
+E_s=1.
+\]
+
+Therefore,
+
+\[
+\boxed{N_0=\frac{1}{10^{\mathrm{SNR}_{dB}/10}}}
+\]
+
+For example, at 10 dB:
+
+\[
+N_0=\frac{1}{10^{10/10}}=0.1.
+\]
+
+For QPSK, two bits are transmitted per symbol. Thus,
+
+\[
+E_b=\frac{E_s}{2}.
+\]
+
+The corresponding relationship is
+
+\[
+\boxed{
+(E_b/N_0)_{dB}
+=
+(E_s/N_0)_{dB}-3.0103
+}
+\]
+
+**Power convention:** Each transmit antenna uses unit average symbol energy. The transmitted vector is not scaled by \(1/\sqrt{N_t}\). Hence, the total average transmitted energy per channel use is \(N_t\).
+
+### 4.4 Received signal generation
+
+The received signal matrix is calculated using
+
+\[
+\boxed{\mathbf R=\mathbf H\mathbf A+\mathbf V}
+\]
+
+The corresponding Python operation is:
+
+```python
+R = H @ A + V
+```
+
+The `@` operator performs matrix multiplication.
+
+### 4.5 Channel module functions
+
+| Function | Purpose |
+|---|---|
+| `generate_rayleigh_channel()` | Generates the complex Rayleigh channel matrix. |
+| `generate_awgn()` | Generates complex Gaussian noise with specified variance. |
+| `generate_received_signal()` | Calculates the received MIMO signal. |
+
+### 4.6 Channel verification
+
+**Test file:** `test_channel.py`
+
+The channel was tested using:
+
+- \(N_t=4\)
+- \(N_r=4\)
+- \(N=100000\) symbol intervals
+- SNR = 10 dB
+- \(N_0=0.1\)
+
+Measured results:
+
+| Quantity | Measured value |
+|---|---:|
+| Channel matrix dimensions | (4, 4) |
+| Channel average power | 0.9460765 |
+| Noise matrix dimensions | (4, 100000) |
+| Theoretical noise variance | 0.1 |
+| Measured noise power | 0.0999445 |
+| Received signal dimensions | (4, 100000) |
+| Transmitted average symbol energy | 1.0 |
+
+**Test result: PASSED**
+
+The channel average power is a sample estimate based on only 16 channel coefficients, so it is not expected to equal exactly one in every realization.
+
+The measured noise power is very close to the theoretical value of 0.1, confirming the noise generation and normalization.
+
+---
+
+## 5. Zero-Forcing Receiver
+
+**File:** `receivers/zf.py`
+
+### 5.1 Objective
+
+The Zero-Forcing receiver estimates the transmitted symbols by suppressing the inter-stream interference introduced by the MIMO channel.
+
+The received signal model is
+
+\[
+\mathbf R=\mathbf H\mathbf A+\mathbf V.
+\]
+
+The receiver knows the channel matrix \(\mathbf H\), corresponding to the assumption of perfect Channel State Information (CSI).
+
+### 5.2 Mathematical formulation
+
+The ZF estimate is obtained by multiplying the received signal by the Moore-Penrose pseudo-inverse of the channel matrix:
+
+\[
+\boxed{
+\hat{\mathbf A}_{ZF}=\mathbf H^\dagger\mathbf R
+}
+\]
+
+For a full-column-rank channel matrix with \(N_r\geq N_t\),
+
+\[
+\mathbf H^\dagger
+=
+(\mathbf H^H\mathbf H)^{-1}\mathbf H^H.
+\]
+
+Here:
+
+- \(\mathbf H^\dagger\): Moore-Penrose pseudo-inverse.
+- \(\mathbf H^H\): Hermitian transpose of the channel matrix.
+- \(\hat{\mathbf A}_{ZF}\): estimated transmitted symbol matrix.
+
+### 5.3 Derivation
+
+Starting with
+
+\[
+\hat{\mathbf A}_{ZF}
+=
+\mathbf H^\dagger\mathbf R
+\]
+
+substitute the received signal model:
+
+\[
+\hat{\mathbf A}_{ZF}
+=
+\mathbf H^\dagger
+(\mathbf H\mathbf A+\mathbf V).
+\]
+
+Expanding,
+
+\[
+\hat{\mathbf A}_{ZF}
+=
+\mathbf H^\dagger\mathbf H\mathbf A
++
+\mathbf H^\dagger\mathbf V.
+\]
+
+For a full-column-rank channel,
+
+\[
+\mathbf H^\dagger\mathbf H=\mathbf I.
+\]
+
+Therefore,
+
+\[
+\boxed{
+\hat{\mathbf A}_{ZF}
+=
+\mathbf A+\mathbf H^\dagger\mathbf V
+}
+\]
+
+This expression shows that ZF eliminates inter-stream interference under the full-column-rank condition, but transforms the noise.
+
+### 5.4 Noise amplification
+
+The ZF receiver does not eliminate noise.
+
+When the channel matrix is poorly conditioned, the pseudo-inverse can have large coefficients. Consequently, the noise term
+
+\[
+\mathbf H^\dagger\mathbf V
+\]
+
+can become significantly amplified.
+
+This is one of the major limitations of ZF detection.
+
+### 5.5 Python implementation
+
+The implementation is contained in `receivers/zf.py`.
+
+```python
+H_pinv = np.linalg.pinv(H)
+A_hat = H_pinv @ R
+```
+
+The function `zf_detect(H, R)` accepts:
+
+- Channel matrix \(\mathbf H\) of dimensions \(N_r\times N_t\).
+- Received matrix \(\mathbf R\) of dimensions \(N_r\times N\).
+
+It returns:
+
+\[
+\hat{\mathbf A}_{ZF}
+\in\mathbb C^{N_t\times N}.
+\]
+
+The implementation uses `np.linalg.pinv()` rather than explicitly computing a matrix inverse. This is numerically more robust and supports rectangular channel matrices.
+
+### 5.6 ZF verification
+
+**Test file:** `test_zf.py`
+
+The first ZF test uses a noiseless channel:
+
+\[
+\mathbf V=\mathbf 0.
+\]
+
+Thus,
+
+\[
+\mathbf R=\mathbf H\mathbf A.
+\]
+
+For a full-column-rank channel,
+
+\[
+\hat{\mathbf A}_{ZF}
+=
+\mathbf H^\dagger\mathbf H\mathbf A
+=
+\mathbf A.
+\]
+
+The test configuration is:
+
+| Parameter | Value |
+|---|---:|
+| Transmit antennas | 4 |
+| Receive antennas | 4 |
+| Symbol intervals | 1,000 |
+| Noise | Zero |
+| Channel | Rayleigh flat fading |
+
+Measured results:
+
+| Quantity | Result |
+|---|---:|
+| Channel dimensions | (4, 4) |
+| Received signal dimensions | (4, 1000) |
+| Estimated symbol dimensions | (4, 1000) |
+| Mean Squared Error | \(6.85446\times10^{-31}\) |
+
+The Mean Squared Error is calculated as
+
+\[
+\mathrm{MSE}
+=
+\frac{1}{N_tN}
+\sum_{i=1}^{N_t}
+\sum_{k=1}^{N}
+|A_{ik}-\hat A_{ik}|^2.
+\]
+
+**Test result: PASSED**
+
+The measured MSE is effectively zero, confirming that the ZF receiver correctly recovers the transmitted symbols in the absence of noise.
+
+**Note:** This test verifies the linear ZF estimation stage. QPSK hard-decision detection and BER evaluation will be implemented separately.
+
+---
+
+## 6. Current Project Architecture
+
+The project currently contains the following implemented files:
+
+```text
+V-BLAST-MIMO-Receiver/
+│
+├── README.md
+├── requirements.txt
+├── .gitignore
+│
+├── transmitter.py
+├── channel.py
+│
+├── test_transmitter.py
+├── test_channel.py
+├── test_zf.py
+│
+└── receivers/
+    ├── __init__.py
+    └── zf.py
+```
+
+### 6.1 Dependencies
+
+The project uses:
+
+- NumPy: matrix operations, random number generation, and numerical computations.
+- Matplotlib: plotting and visualization.
+- Pandas: organizing simulation results.
+
+Dependencies are listed in `requirements.txt`.
+
+Install them using:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 6.2 Running the current tests
+
+Run each test independently from the project root:
+
+```bash
+python test_transmitter.py
+python test_channel.py
+python test_zf.py
+```
+
+All three tests have passed.
+
+---
+
+## 7. Development Progress
+
+| Module | Implementation | Verification |
+|---|---|---|
+| Random bit generation | Completed | Passed |
+| QPSK modulation | Completed | Passed |
+| Rayleigh channel | Completed | Passed |
+| Complex AWGN generation | Completed | Passed |
+| Received signal generation | Completed | Passed |
+| ZF linear detection | Completed | Passed |
+| QPSK hard-decision detection | Pending | Pending |
+| Fixed-order ZF-SIC | Pending | Pending |
+| Ordered ZF-SIC (V-BLAST) | Pending | Pending |
+| BER simulation | Pending | Pending |
+| Performance comparison | Pending | Pending |
+| Complexity analysis | Pending | Pending |
+
+---
+
+## 8. Future Work
+
+The next development stages are:
+
+1. Implement QPSK hard-decision detection to convert estimated complex symbols into binary bits.
+2. Evaluate ZF detection in the presence of AWGN.
+3. Implement fixed-order ZF-SIC.
+4. Implement the ordered ZF-SIC algorithm using greedy minimum post-detection noise variance.
+5. Develop a common simulation framework so all receivers use the same transmitted data, channel realization, and noise realization in each trial.
+6. Calculate BER over a configurable SNR range.
+7. Plot and compare BER performance.
+8. Investigate error propagation and computational complexity.
+9. Measure execution time and summarize the performance differences.
+
+The mathematical explanations, implementation details, and test results for each stage will be appended to this README as development progresses.
