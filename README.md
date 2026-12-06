@@ -923,6 +923,84 @@ This explains the nonzero BER observed in the noisy simulation.
 The measured BER at 10 dB is the initial baseline for comparing the subsequent SIC and ordered V-BLAST receivers.
 
 
+### 11.1 Noiseless Verification
+
+The fixed-order ZF-SIC receiver was tested using:
+
+- Transmit antennas: 4
+- Receive antennas: 4
+- Modulation: QPSK
+- Symbols per antenna: 1000
+- Channel: Rayleigh fading
+- Noise: Zero (noiseless verification)
+
+**Test results:**
+
+| Test | Detection Order | MSE | Result |
+|---|---|---:|---|
+| Default order | [0, 1, 2, 3] | 0.0 | PASS |
+| Custom order | [2, 0, 3, 1] | 0.0 | PASS |
+| Invalid order | [0, 1, 2, 2] | N/A | PASS |
+
+All fixed-order SIC tests passed.
+
+The zero MSE confirms that the receiver correctly recovered every transmitted QPSK symbol for both valid detection orders.
+
+**Limitation:** This test uses a noiseless channel. It verifies the detection and cancellation implementation but does not measure performance under noise or error propagation.
+
+
+### 11.2 Noisy Channel Performance Evaluation
+
+The fixed-order ZF-SIC receiver was evaluated under noisy Rayleigh flat-fading conditions and compared with the conventional ZF receiver.
+
+**Simulation configuration:**
+
+| Parameter | Value |
+|---|---|
+| Transmit antennas | 4 |
+| Receive antennas | 4 |
+| Modulation | QPSK |
+| Channel | Independent Rayleigh fading |
+| Channel state information | Perfect CSI |
+| SNR | 10 dB |
+| Noise variance (N0) | 0.1 |
+| Number of blocks | 100 |
+| Symbols per antenna per block | 1000 |
+| Total transmitted bits | 800,000 |
+| Fixed detection order | [0, 1, 2, 3] |
+
+**Measured results:**
+
+| Metric | ZF | Fixed-order ZF-SIC |
+|---|---:|---:|
+| Total bit errors | 30,746 | 16,514 |
+| BER | 0.0384325 | 0.0206425 |
+
+The fixed-order ZF-SIC receiver achieved approximately **46.29% BER reduction** compared with conventional ZF.
+
+Both receivers used identical transmitted bits, channel realizations and noise realizations in every simulation block.
+
+**Observation:**
+
+Successive interference cancellation improved detection performance by removing previously detected streams from the received signal. However, fixed-order SIC remains susceptible to error propagation when an early detection decision is incorrect.
+
+These results establish the baseline for the ordered ZF-SIC (V-BLAST) receiver.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ##  Development Progress
 
