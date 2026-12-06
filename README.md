@@ -1020,6 +1020,92 @@ The receiver dynamically selected the remaining stream with the minimum ZF noise
 The detection order is channel-dependent and may change for different channel realizations.
 
 
+### 12.2 Noisy Channel Performance Evaluation
+
+The ordered ZF-SIC (V-BLAST) receiver was evaluated against conventional ZF and fixed-order ZF-SIC.
+
+**Simulation configuration:**
+
+| Parameter | Value |
+|---|---|
+| Transmit antennas | 4 |
+| Receive antennas | 4 |
+| Modulation | QPSK |
+| Channel | Independent Rayleigh flat fading |
+| Channel state information | Perfect CSI |
+| SNR | 10 dB |
+| Noise variance | 0.1 |
+| Number of blocks | 100 |
+| Symbols per antenna per block | 1000 |
+| Total transmitted bits | 800,000 |
+
+All three receivers used identical transmitted bits, channel realizations and noise realizations.
+
+**Measured BER results:**
+
+| Receiver | Bit errors | BER |
+|---|---:|---:|
+| Conventional ZF | 30,746 | 0.0384325 |
+| Fixed-order ZF-SIC | 16,514 | 0.0206425 |
+| Ordered ZF-SIC (V-BLAST) | 8,099 | 0.01012375 |
+
+**Relative BER improvement:**
+
+- Fixed-order SIC over ZF: 46.29%
+- Ordered SIC over ZF: 73.66%
+- Ordered SIC over fixed-order SIC: 50.96%
+
+**Observation:**
+
+The ordered ZF-SIC receiver achieved the lowest BER among the three implemented receivers.
+
+Adaptive detection ordering improves the reliability of successive interference cancellation by selecting the stream with minimum ZF noise enhancement at each detection stage.
+
+These results demonstrate the performance advantage of ordered detection for the evaluated 4 × 4 QPSK Rayleigh fading system at 10 dB SNR.
+
+Note: These are finite-simulation results and should not be interpreted as universal performance guarantees.
+
+
+### 13. Reusable BER Simulation Framework
+
+A reusable simulation framework was implemented to evaluate all three MIMO receivers under identical channel and noise conditions.
+
+**Implemented functionality:**
+
+- Generate QPSK information symbols.
+- Generate independent Rayleigh fading channel realizations.
+- Generate complex AWGN.
+- Apply conventional ZF detection.
+- Apply fixed-order ZF-SIC detection.
+- Apply ordered ZF-SIC (V-BLAST) detection.
+- Calculate BER for each receiver.
+
+**Verification configuration:**
+
+| Parameter | Value |
+|---|---|
+| Transmit antennas | 4 |
+| Receive antennas | 4 |
+| Modulation | QPSK |
+| SNR | 10 dB |
+| Noise variance | 0.1 |
+| Simulation blocks | 100 |
+| Symbols per antenna per block | 1000 |
+| Total transmitted bits | 800,000 |
+
+**Verified results:**
+
+| Receiver | Bit errors | BER |
+|---|---:|---:|
+| Conventional ZF | 30,746 | 0.0384325 |
+| Fixed-order ZF-SIC | 16,514 | 0.0206425 |
+| Ordered ZF-SIC | 8,099 | 0.01012375 |
+
+All results matched the previously verified simulations.
+
+The framework also successfully rejected an invalid antenna configuration.
+
+**Status:** Reusable single-SNR BER simulation verified.
 
 
 
