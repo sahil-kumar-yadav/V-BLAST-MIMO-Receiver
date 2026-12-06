@@ -1300,6 +1300,166 @@ treated as an initial experimental measurement rather
 than a universal timing result.
 
 
+## SIC Error Propagation Analysis
+
+### 1. Objective
+
+Successive Interference Cancellation (SIC) detects one transmit stream at a time and subtracts its estimated contribution from the received signal.
+
+If a detected symbol is incorrect, the cancellation operation introduces residual interference. This interference can affect the detection of subsequent streams.
+
+The objective of this experiment is to:
+
+- Demonstrate SIC error propagation using a controlled noiseless example.
+- Statistically measure error propagation across detection stages.
+- Compare fixed-order ZF-SIC and ordered ZF-SIC (V-BLAST).
+
+### 2. Mathematical Explanation
+
+The received signal is
+
+\[
+\mathbf r=\sum_{j=1}^{N_t}\mathbf h_j a_j+\mathbf v.
+\]
+
+After detecting stream \(i\), SIC performs
+
+\[
+\mathbf r_{\mathrm{new}}
+=\mathbf r-\mathbf h_i\hat a_i.
+\]
+
+Substituting the received signal model:
+
+\[
+\mathbf r_{\mathrm{new}}
+=
+\sum_{j\ne i}\mathbf h_j a_j
++\mathbf v
++\mathbf h_i(a_i-\hat a_i).
+\]
+
+The additional term
+
+\[
+\boxed{\mathbf h_i(a_i-\hat a_i)}
+\]
+
+represents residual interference caused by an incorrect symbol decision.
+
+If the decision is correct, this term is zero. Otherwise, the residual interference may corrupt subsequent detection stages.
+
+### 3. Controlled Experiment
+
+A deterministic, full-rank \(4\times4\) channel was constructed with highly correlated first and second columns.
+
+The first antenna's QPSK decision was deliberately changed to an incorrect constellation point before cancellation.
+
+Results:
+
+| Measurement | Correct cancellation | Incorrect cancellation |
+|---|---:|---:|
+| Downstream bit errors | 0 | 1 |
+| Antenna 1 estimated real part | +0.7071 | -0.6931 |
+| Residual interference norm | 0 | 1.4142 |
+
+The incorrect cancellation caused the first bit of antenna 1 to be detected incorrectly.
+
+This verifies that error propagation can occur even without AWGN.
+
+### 4. Statistical Experiment
+
+A second experiment compared ordinary SIC against a genie-aided reference.
+
+**Actual SIC:** Cancels the detected QPSK symbols.
+
+**Genie-aided SIC:** Cancels the actual transmitted symbols, preventing previous detection errors from contaminating subsequent stages.
+
+The experiment used:
+
+| Parameter | Value |
+|---|---:|
+| Transmit antennas | 4 |
+| Receive antennas | 4 |
+| Modulation | QPSK |
+| Channel | Independent Rayleigh fading |
+| Channel knowledge | Perfect CSI |
+| SNR | 10 dB |
+| Blocks | 100 |
+| Symbols per antenna per block | 1,000 |
+| Symbol intervals | 100,000 |
+| Random seed | 42 |
+
+Both receivers used the same transmitted data, channel, and noise realization in each block.
+
+### 5. Stage-wise Detection Errors
+
+| Stage | Fixed SIC | Ordered V-BLAST |
+|---:|---:|---:|
+| 1 | 6,669 | 2,341 |
+| 2 | 3,864 | 1,979 |
+| 3 | 2,308 | 1,572 |
+| 4 | 2,086 | 1,231 |
+| **Total** | **14,927** | **7,123** |
+
+Ordered V-BLAST produced approximately 52.3% fewer symbol errors across all detection stages.
+
+At the first stage, it produced approximately 64.9% fewer errors.
+
+### 6. Propagation-associated Errors
+
+A downstream error was counted when:
+
+1. An earlier actual SIC decision was incorrect.
+2. The actual receiver made an incorrect decision at the current stage.
+3. The genie-aided receiver correctly detected that symbol.
+
+| Stage | Fixed SIC | Ordered V-BLAST |
+|---:|---:|---:|
+| 1 | 0 | 0 |
+| 2 | 2,918 | 1,472 |
+| 3 | 2,228 | 1,478 |
+| 4 | 2,086 | 1,175 |
+| **Total** | **7,232** | **4,125** |
+
+Ordered V-BLAST produced approximately 43.0% fewer propagation-associated errors.
+
+### 7. Conditional Propagation Rate
+
+The conditional propagation rate is defined as
+
+\[
+P_{\mathrm{prop}}=
+\frac{\text{Propagation-associated symbol errors}}
+{\text{Symbol intervals with previous errors}}.
+\]
+
+The measured rates were:
+
+| Stage | Fixed SIC | Ordered V-BLAST |
+|---:|---:|---:|
+| 2 | 43.75% | 62.88% |
+| 3 | 29.35% | 52.32% |
+| 4 | 27.19% | 40.25% |
+
+Although ordered V-BLAST produced fewer initial errors and fewer total propagation-associated errors, its conditional propagation rates were higher in this experiment.
+
+This demonstrates an important distinction: ordering reduces the probability of an early detection error, but it does not guarantee that an error, once made, will have a smaller downstream effect.
+
+The conditional rates also depend on the different detection orders and channel geometries encountered by the two receivers.
+
+### 8. Conclusions
+
+The experiment establishes that:
+
+1. Incorrect SIC decisions introduce residual interference.
+2. Residual interference can cause subsequent detection errors.
+3. Ordered V-BLAST reduces initial detection errors through greedy minimum-noise-enhancement ordering.
+4. Ordered V-BLAST reduces the total number of propagation-associated errors in this simulation.
+5. Optimal ordering does not eliminate error propagation.
+
+The results demonstrate why detection ordering is an important component of practical V-BLAST receivers.
+
 
 
 
