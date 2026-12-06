@@ -1,5 +1,6 @@
 
 import numpy as np
+import pandas as pd
 
 from transmitter import generate_bits, qpsk_modulator
 
@@ -267,3 +268,103 @@ def simulate_ber(
     }
 
     return results
+
+
+def run_snr_sweep(
+    snr_db_values,
+    num_tx=4,
+    num_rx=4,
+    num_symbols=1000,
+    num_blocks=100,
+    seed=42,
+    fixed_detection_order=None
+):
+    """
+    Evaluate all three receivers over multiple SNR values.
+
+    Returns
+    -------
+    pandas.DataFrame
+        BER and error statistics for each receiver
+        at every SNR point.
+    """
+
+    # --------------------------------------------------
+    # 1. Validate SNR values
+    # --------------------------------------------------
+
+    try:
+        snr_values = np.asarray(snr_db_values, dtype=float)
+    except (TypeError, ValueError):
+        raise ValueError("SNR values must be numeric.")
+
+    if (
+        snr_values.ndim != 1
+        or snr_values.size == 0
+        or not np.all(np.isfinite(snr_values))
+    ):
+        raise ValueError(
+            "snr_db_values must be a non-empty "
+            "one-dimensional array of finite values."
+        )
+
+    # --------------------------------------------------
+    # 2. Store results
+    # --------------------------------------------------
+
+    records = []
+
+    receiver_names = {
+        "zf": "Conventional ZF",
+        "fixed_sic": "Fixed-order ZF-SIC",
+        "ordered_sic": "Ordered ZF-SIC (V-BLAST)"
+    }
+
+    # --------------------------------------------------
+    # 3. Simulate each SNR point
+    # --------------------------------------------------
+
+    for snr_db in snr_values:
+
+        print(f"\nSimulating SNR = {snr_db} dB")
+
+        # Run all three receivers at this SNR.
+        # The same seed preserves the random realizations
+        # across different SNR points.
+
+        results = simulate_ber(
+            snr_db=snr_db,
+            num_tx=num_tx,
+            num_rx=num_rx,
+            num_symbols=num_symbols,
+            num_blocks=num_blocks,
+            seed=seed,
+            fixed_detection_order=fixed_detection_order
+        )
+
+        # Extract results for each receiver.
+
+        for receiver_key, receiver_name in receiver_names.items():
+
+            records.append({
+                "snr_db": float(snr_db),
+                "receiver": receiver_name,
+                "bit_errors": results["errors"][receiver_key],
+                "total_bits": results["configuration"]["total_bits"],
+                "noise_variance": results["configuration"]["noise_variance"],
+                "ber": results["ber"][receiver_key]
+            })
+
+        print(
+            f"ZF BER: {results['ber']['zf']:.8f} | "
+            f"Fixed SIC BER: {results['ber']['fixed_sic']:.8f} | "
+            f"Ordered SIC BER: {results['ber']['ordered_sic']:.8f}"
+        )
+
+    # --------------------------------------------------
+    # 4. Convert results into a DataFrame
+    # --------------------------------------------------
+
+    results_df = pd.DataFrame(records)
+
+    return results_df
