@@ -1460,47 +1460,159 @@ The experiment establishes that:
 
 The results demonstrate why detection ordering is an important component of practical V-BLAST receivers.
 
+## 16. Final Performance Evaluation and Project Conclusions
+
+### 16.1 Complete Simulation Configuration
+
+The complete evaluation was performed using the following configuration:
+
+| Parameter | Value |
+|---|---|
+| Transmit antennas (\(N_t\)) | 4 |
+| Receive antennas (\(N_r\)) | 4 |
+| Modulation | QPSK |
+| Channel | Independent Rayleigh flat fading |
+| Channel state information | Perfect CSI |
+| Noise | Complex AWGN |
+| Symbols per block per antenna | 1,000 |
+| Number of blocks | 100 |
+| Total transmitted bits per SNR | 800,000 |
+| SNR range | 0, 5, 10, 15, 20 dB |
+| Random seed | 42 |
+
+All three receivers were evaluated using the same transmitted data, channel realizations and noise realizations within each simulation block.
+
+### 16.2 BER Performance Results
+
+The following table presents the measured BER for all three receivers.
+
+| SNR (dB) | Conventional ZF | Fixed-order ZF-SIC | Ordered ZF-SIC |
+|---:|---:|---:|---:|
+| 0 | 0.20449125 | 0.15174875 | 0.15071625 |
+| 5 | 0.10025500 | 0.06246000 | 0.04596000 |
+| 10 | 0.03843250 | 0.02064250 | 0.01012375 |
+| 15 | 0.01420625 | 0.00756375 | 0.00276250 |
+| 20 | 0.00458125 | 0.00226000 | 0.00063750 |
+
+**Observation:**
+
+- BER decreases as SNR increases for all three receivers.
+- Fixed-order SIC improves performance compared with conventional ZF.
+- Ordered ZF-SIC provides the lowest BER across all tested SNR values.
+- The performance improvement becomes particularly noticeable at moderate and high SNR values.
+
+At 10 dB SNR, the measured results are:
+
+| Receiver | Bit errors | BER |
+|---|---:|---:|
+| Conventional ZF | 30,746 | 0.03843250 |
+| Fixed-order ZF-SIC | 16,514 | 0.02064250 |
+| Ordered ZF-SIC | 8,099 | 0.01012375 |
+
+The relative BER reduction is calculated as
+
+\[
+\text{BER Reduction} =
+\frac{\text{BER}_{\text{ZF}}-\text{BER}_{\text{proposed}}}
+{\text{BER}_{\text{ZF}}}\times100.
+\]
+
+Therefore:
+
+- Fixed-order SIC reduces BER by approximately **46.29%** compared with conventional ZF.
+- Ordered ZF-SIC reduces BER by approximately **73.66%** compared with conventional ZF.
+- Ordered ZF-SIC reduces BER by approximately **50.96%** compared with fixed-order SIC.
+
+### 16.3 Computational Runtime Results
+
+Receiver execution time was measured over 100 blocks and three benchmark repetitions. The input data generation was excluded from the timed receiver-processing section.
+
+| Receiver | Median time (s) | Average time per block (ms) | Relative runtime |
+|---|---:|---:|---:|
+| Conventional ZF | 0.013387 | 0.133867 | 1.00× |
+| Fixed-order ZF-SIC | 0.128544 | 1.285442 | 9.60× |
+| Ordered ZF-SIC | 0.100931 | 1.009315 | 7.54× |
+
+**Observation:**
+
+- Conventional ZF has the lowest computational runtime.
+- Both SIC receivers require additional processing because they repeatedly estimate, detect and cancel transmitted streams.
+- In this benchmark, Ordered ZF-SIC was faster than Fixed-order SIC.
+- Although both SIC methods have the same asymptotic complexity, measured runtime depends on implementation details and the execution environment.
+
+The measured runtime values are specific to the system on which the experiment was executed.
+
+### 16.4 SIC Error Propagation Analysis
+
+To investigate error propagation, the actual SIC receiver was compared with an oracle-aided receiver.
+
+The actual receiver cancels previously detected symbols, whereas the oracle-aided receiver cancels the corresponding transmitted symbols. This comparison helps identify errors associated with incorrect interference cancellation.
+
+At 10 dB SNR, the experiment produced the following results:
+
+| Receiver | Stage 1 errors | Stage 2 errors | Stage 3 errors | Stage 4 errors | Total |
+|---|---:|---:|---:|---:|---:|
+| Fixed SIC | 6,669 | 3,864 | 2,308 | 2,086 | 14,927 |
+| Ordered V-BLAST | 2,341 | 1,979 | 1,572 | 1,231 | 7,123 |
+
+The total number of propagated symbol errors was:
+
+| Receiver | Propagated symbol errors |
+|---|---:|
+| Fixed SIC | 7,232 |
+| Ordered V-BLAST | 4,125 |
+
+**Observation:**
+
+- Ordered V-BLAST produces fewer first-stage detection errors in this experiment.
+- It also produces fewer total detection errors across all four stages.
+- The experiment demonstrates how an incorrect symbol decision can introduce residual interference during cancellation and affect subsequent detection stages.
+
+An important distinction is that the conditional propagation rate is not necessarily lower for Ordered V-BLAST. For example, at stage 2, it is approximately 62.88% for Ordered V-BLAST and 43.75% for Fixed SIC. Thus, the observed reduction in total propagated errors is associated with fewer preceding errors, not a demonstrated reduction in conditional propagation probability.
+
+### 16.5 Final Project Conclusions
+
+This project implemented and evaluated three MIMO detection techniques:
+
+1. Conventional Zero-Forcing (ZF).
+2. Fixed-order Zero-Forcing Successive Interference Cancellation (ZF-SIC).
+3. Ordered Zero-Forcing SIC (V-BLAST).
+
+The simulation results demonstrate that:
+
+1. **ZF provides a simple baseline:** It removes inter-stream interference through linear detection but does not perform successive cancellation.
+2. **SIC improves detection performance:** Detecting and cancelling previously estimated streams improves BER compared with conventional ZF.
+3. **Detection ordering matters:** The greedy ordering strategy used in V-BLAST selects streams based on their post-detection noise variance and provides better BER performance than the tested fixed-order SIC implementation.
+4. **Performance comes with computational cost:** SIC requires more receiver processing than conventional ZF.
+5. **Error propagation is an important limitation:** Incorrect hard decisions can leave residual interference and affect subsequent detection stages.
+
+For the tested 4×4 QPSK system at 10 dB SNR, Ordered V-BLAST achieved a BER of 0.01012375, compared with 0.03843250 for conventional ZF.
+
+Overall, the project demonstrates the implementation, operation and performance trade-offs of linear ZF detection and successive interference cancellation in a Rayleigh-fading MIMO system.
+
+### 16.6 Generated Evaluation Files
+
+The complete evaluation pipeline generates the following files:
+
+| File | Description |
+|---|---|
+| `results/ber_vs_snr.csv` | BER values for all receivers across the SNR range |
+| `results/ber_vs_snr.png` | BER versus SNR comparison |
+| `results/runtime_comparison.csv` | Receiver execution-time measurements |
+| `results/runtime_comparison.png` | Runtime comparison graph |
+| `results/error_propagation.csv` | Stage-wise SIC error propagation statistics |
+| `results/error_propagation.png` | Error propagation comparison graph |
+
+All evaluations can be executed using:
+
+```bash
+python main.py
+```
+
+The script runs the BER simulation, runtime benchmark and error propagation experiment, and saves the corresponding results and plots.
 
 
 
 
 
 
-
-
-
-
-##  Development Progress
-
-| Module | Implementation | Verification |
-|---|---|---|
-| Random bit generation | Completed | Passed |
-| QPSK modulation | Completed | Passed |
-| Rayleigh channel | Completed | Passed |
-| Complex AWGN generation | Completed | Passed |
-| Received signal generation | Completed | Passed |
-| ZF linear detection | Completed | Passed |
-| QPSK hard-decision detection | Pending | Pending |
-| Fixed-order ZF-SIC | Pending | Pending |
-| Ordered ZF-SIC (V-BLAST) | Pending | Pending |
-| BER simulation | Pending | Pending |
-| Performance comparison | Pending | Pending |
-| Complexity analysis | Pending | Pending |
-
----
-
-## 8. Future Work
-
-The next development stages are:
-
-1. Implement QPSK hard-decision detection to convert estimated complex symbols into binary bits.
-2. Evaluate ZF detection in the presence of AWGN.
-3. Implement fixed-order ZF-SIC.
-4. Implement the ordered ZF-SIC algorithm using greedy minimum post-detection noise variance.
-5. Develop a common simulation framework so all receivers use the same transmitted data, channel realization, and noise realization in each trial.
-6. Calculate BER over a configurable SNR range.
-7. Plot and compare BER performance.
-8. Investigate error propagation and computational complexity.
-9. Measure execution time and summarize the performance differences.
-
-The mathematical explanations, implementation details, and test results for each stage will be appended to this README as development progresses.
