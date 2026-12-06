@@ -987,6 +987,38 @@ Successive interference cancellation improved detection performance by removing 
 These results establish the baseline for the ordered ZF-SIC (V-BLAST) receiver.
 
 
+### 12.1 Noiseless Verification of Ordered ZF-SIC
+
+The ordered ZF-SIC receiver was tested using a 4 × 4 Rayleigh fading channel and 1000 QPSK symbols per transmit antenna.
+
+**Calculated V-BLAST detection order:**
+
+[2, 3, 1, 0]
+
+**Stage-by-stage verification:**
+
+| Stage | Selected antenna | Greedy selection verified |
+|---|---:|---|
+| 1 | 2 | PASS |
+| 2 | 3 | PASS |
+| 3 | 1 | PASS |
+| 4 | 0 | PASS |
+
+**Test results:**
+
+| Test | Result |
+|---|---|
+| Greedy detection-order verification | PASS |
+| Noiseless symbol recovery | PASS |
+| Invalid channel dimensions | PASS |
+| Mean squared error | 0.0 |
+
+All ordered V-BLAST tests passed.
+
+The receiver dynamically selected the remaining stream with the minimum ZF noise-enhancement measure at every detection stage.
+
+The detection order is channel-dependent and may change for different channel realizations.
+
 
 
 
