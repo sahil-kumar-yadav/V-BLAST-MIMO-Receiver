@@ -2,6 +2,7 @@
 import numpy as np
 
 from evaluation.simulation import run_snr_sweep
+from evaluation.plots import plot_ber_vs_snr
 
 
 # --------------------------------------------------
@@ -98,3 +99,22 @@ except ValueError:
 
 
 print("\nALL SNR SWEEP TESTS PASSED.")
+
+# --------------------------------------------------
+# 7. Generate BER versus SNR graph
+# --------------------------------------------------
+
+plot_ber_vs_snr(
+    results_df,
+    output_path="results/ber_vs_snr.png"
+)
+
+# Save numerical results for future analysis.
+
+results_df.to_csv(
+    "results/ber_vs_snr.csv",
+    index=False
+)
+
+print("PASS: BER versus SNR graph generated.")
+print("PASS: Numerical results saved as CSV.")

@@ -1109,6 +1109,63 @@ The framework also successfully rejected an invalid antenna configuration.
 
 
 
+## 14. BER Versus SNR Performance Evaluation
+
+### 14.1 Objective
+
+The objective of this experiment is to compare the
+bit error rate performance of three MIMO detection
+algorithms over a range of signal-to-noise ratios.
+
+The evaluated receivers are:
+
+1. Conventional Zero-Forcing (ZF)
+2. Fixed-order ZF-SIC
+3. Ordered ZF-SIC (V-BLAST)
+
+### 14.2 Simulation Configuration
+
+| Parameter | Value |
+|---|---:|
+| Transmit antennas | 4 |
+| Receive antennas | 4 |
+| Modulation | QPSK |
+| SNR range | 0 to 20 dB |
+| SNR interval | 5 dB |
+| Blocks per SNR | 100 |
+| Symbols per stream per block | 1000 |
+| Total bits per SNR | 800,000 |
+| Channel estimation | Perfect CSI |
+| Random seed | 42 |
+
+### 14.3 Results
+
+| SNR (dB) | ZF BER | Fixed SIC BER | Ordered SIC BER |
+|---:|---:|---:|---:|
+| 0 | 0.20449125 | 0.15174875 | 0.15071625 |
+| 5 | 0.10025500 | 0.06246000 | 0.04596000 |
+| 10 | 0.03843250 | 0.02064250 | 0.01012375 |
+| 15 | 0.01420625 | 0.00756375 | 0.00276250 |
+| 20 | 0.00458125 | 0.00226000 | 0.00063750 |
+
+![ber vs snr](image.png)
+
+### 14.4 Observations
+
+- BER decreases with increasing SNR for all three receivers.
+- Fixed-order ZF-SIC outperforms conventional ZF.
+- Ordered ZF-SIC achieves the lowest BER at every tested SNR.
+- Detection ordering improves the measured performance of SIC.
+
+### 14.5 Generated Results
+
+- `results/ber_vs_snr.png`: BER versus SNR comparison graph.
+- `results/ber_vs_snr.csv`: Numerical simulation results.
+
+The experiment uses identical transmitted bits, channel
+realizations and underlying noise samples across SNR points
+for reproducible comparisons.
+
 
 
 
