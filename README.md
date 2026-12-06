@@ -1168,6 +1168,139 @@ for reproducible comparisons.
 
 
 
+Receiver execution time
+![alt text](<Receiver execution time.png>)
+
+BER versus receiver processing cost
+![alt text](<BER versus receiver processing cost.png>)
+
+
+
+## 15. Computational Complexity and Runtime Analysis
+
+### 15.1 Objective
+
+This experiment compares the computational cost of:
+
+1. Conventional ZF
+2. Fixed-order ZF-SIC
+3. Ordered ZF-SIC (V-BLAST)
+
+The objective is to understand the trade-off between
+detection performance and computational complexity.
+
+### 15.2 Benchmark Configuration
+
+| Parameter | Value |
+|---|---:|
+| Transmit antennas | 4 |
+| Receive antennas | 4 |
+| Modulation | QPSK |
+| SNR | 10 dB |
+| Blocks | 100 |
+| Symbols per stream per block | 1000 |
+| Benchmark repetitions | 3 |
+| Timing statistic | Median |
+
+Channel and received-signal generation are excluded
+from the measured receiver execution time.
+
+### 15.3 Measured Execution Time
+
+| Receiver | Median time (s) | Time per block (ms) |
+|---|---:|---:|
+| Conventional ZF | 0.012495 | 0.124946 |
+| Fixed-order ZF-SIC | 0.109428 | 1.094278 |
+| Ordered ZF-SIC | 0.227648 | 2.276476 |
+
+### 15.4 Relative Execution Time
+
+Taking conventional ZF as the reference:
+
+| Receiver | Relative execution time |
+|---|---:|
+| ZF | 1.00x |
+| Fixed SIC | 8.76x |
+| Ordered SIC | 18.22x |
+
+The ordered receiver requires approximately 2.08 times
+the measured execution time of fixed-order SIC.
+
+### 15.5 Theoretical Complexity
+
+Let:
+
+- Nt = number of transmit antennas
+- Nr = number of receive antennas
+- Ns = number of symbol intervals per block
+
+Assume Nr >= Nt.
+
+**Conventional ZF**
+
+The pseudo-inverse calculation costs O(Nr Nt^2).
+The signal estimation matrix multiplication costs
+O(Nt Nr Ns).
+
+Therefore:
+
+C_ZF = O(Nr Nt^2 + Nt Nr Ns)
+
+**Fixed-order ZF-SIC**
+
+The receiver computes successive pseudo-inverses
+for the remaining channel matrices.
+
+The total pseudo-inverse cost is:
+
+O(Nr sum(k^2)), for k = 1 to Nt
+
+Therefore:
+
+C_Fixed_SIC = O(Nr Nt^3 + Nr Ns Nt^2)
+
+**Ordered ZF-SIC**
+
+The current implementation calculates successive
+pseudo-inverses once for ordering and again during
+detection.
+
+Therefore:
+
+C_Ordered = O(2 Nr Nt^3 + Nr Ns Nt^2)
+
+The additional factor represents the extra ordering
+pass in the current implementation.
+
+### 15.6 Performance and Complexity Trade-off
+
+At 10 dB SNR:
+
+| Receiver | BER | Relative execution time |
+|---|---:|---:|
+| ZF | 0.0384325 | 1.00x |
+| Fixed SIC | 0.0206425 | 8.76x |
+| Ordered SIC | 0.01012375 | 18.22x |
+
+Conventional ZF offers the lowest computational cost.
+Ordered ZF-SIC provides the best measured BER but
+requires additional processing.
+
+The appropriate receiver therefore depends on the
+required balance between reliability and computational
+efficiency.
+
+### 15.7 Limitations
+
+Execution-time measurements depend on hardware,
+software libraries and system load.
+
+The benchmark uses three repetitions and should be
+treated as an initial experimental measurement rather
+than a universal timing result.
+
+
+
 
 
 
